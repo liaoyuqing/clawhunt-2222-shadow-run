@@ -135,7 +135,7 @@ docs/checks/   实测日志（PG 版本、迁移升级、schema DDL、pytest、A
 
 | AC | 判据 | 测试入口 | 证据 |
 | --- | --- | --- | --- |
-| AC1 影子不改变生产 | 开启影子前后 14 天，`lifecycle_state`、待办、通知、动作、复核、匹配行与全文快照完全相等 | `tests/test_ac1_isolation.py` | `docs/checks/pytest-test_ac1_isolation.log`、`docs/checks/ac-states.log` 前 18 行 |
+| AC1 影子不改变生产 | 开启影子前后 14 天，`lifecycle_state`、待办、通知、动作、复核、匹配行与全文快照完全相等 | `tests/test_ac1_isolation.py` | `docs/checks/pytest-test_ac1_isolation.log`、`docs/checks/ac-states.log` 的 AC1 段（17 条） |
 | AC2 到期自动停止 | 冻结时钟跑 16 天：前 14 天每日入队 2 个作业，第 15/16 天 0；两个运行记录 `stopped`/`duration_reached`/`days_completed=14`，摘要落入 `calibration_run.summary` | `tests/test_ac2_expiry.py` | `docs/checks/pytest-test_ac2_expiry.log`、`ac-states.log` AC2 段 |
 | AC3 失败不影响生产 | 注入影子异常/0 秒超时/调度层崩溃，生产企业数、匹配行、快照仍与对照组一致；作业记 `failed`，运行记录 `shadow_error`/`shadow_timeout` | `tests/test_ac3_failure.py` | `docs/checks/pytest-test_ac3_failure.log`、`ac-states.log` AC3 段 |
 | 技术约定 PostgreSQL 16 | 连接串只认 postgresql 驱动、缺失即启动失败；真库执行 `alembic upgrade head`；测试连接真库并通过 | `tests/test_config.py` + `alembic/versions/0001_calib_shadow_run.py` | `docs/checks/pg-version.log`、`docs/checks/alembic-upgrade.log`、`docs/checks/pg-schema.sql`、`docs/checks/pytest-test_config.log` |
