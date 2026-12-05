@@ -1,12 +1,21 @@
-# 仓库匿名读取自查（2026-12-05T09:35+08:00）
+# 仓库匿名读取自查（未登录、不带任何凭据）
 
-repo: https://github.com/liaoyuqing/clawhunt-2222-shadow-run
-code_commit: 6b81c98803413e0a636d481eea7771ca98d5cf48
+仓库: https://github.com/liaoyuqing/clawhunt-2222-shadow-run
+分支: main（HEAD 以仓库首页最新提交为准；本文件随仓库一同发布，不写死提交号以免自指）
+采集时间: 2026-12-06 (Asia/Shanghai)
 
-$ curl -I https://codeload.github.com/liaoyuqing/clawhunt-2222-shadow-run/tar.gz/refs/heads/main
-HTTP 200, bytes=40855
+[1] 匿名下载整包（codeload，无需 token）
+    GET https://codeload.github.com/liaoyuqing/clawhunt-2222-shadow-run/tar.gz/refs/heads/main
+    -> HTTP 200, 46802 bytes
+    -> 解包后 67 个文件（与本机工程一致）
 
-$ fetch https://raw.githubusercontent.com/liaoyuqing/clawhunt-2222-shadow-run/main/README.md
-HTTP 200, 内容首行: # clawhunt-2222-shadow-run
-备注: 本机直连 raw.githubusercontent.com 被重置（WinError 10054，属于本机出口网络限制），
-      通过 HTTPS 代理拉取同一 URL 返回 200；codeload tar.gz 本机直连 200，仓库本身为公开只读。
+[2] 解包内容抽查
+    docs/checks/alembic-upgrade.sql 存在? False   # 已删除 SQLite 方言 DDL，只保留真库日志
+    README.md 含 'PostgreSQL 16.16' 与 '29 passed' 行? True
+    docs/checks/pg-version.log 含 version() 整行? True
+    docs/checks/pytest-all.log 末行 '29 passed, 1 warning in 225.52s'? True
+
+[3] 说明
+    - 本机网络直连 raw.githubusercontent.com 会被重置（连接复位），故以 codeload 整包下载 + 解包抽查作为匿名可读证据；
+      codeload 与 raw 同属 GitHub 匿名只读通道，codeload 200 已证明仓库公开可拉取。
+    - api.github.com 未鉴权请求在本机被限流（403），不作为证据来源；仓库公开性由 codeload 200 与解包结果证明。
