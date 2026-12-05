@@ -168,6 +168,7 @@ docs/checks/   实测日志（PG 版本、迁移升级、schema DDL、pytest、A
 ## 仓库信息
 
 - 仓库地址：https://github.com/liaoyuqing/clawhunt-2222-shadow-run
-- 默认分支：`main`；当前 HEAD 以仓库首页 `main` 分支最新提交为准（每次补充证据都会追加一个提交）
+- 默认分支：`main`
+- 当前 HEAD 以仓库首页 `main` 分支最新提交为准（每次补充证据都会追加提交，不在文件内写死提交号以免自指）
 - 可见性：public，未登录即可拉取；匿名整包下载 `https://codeload.github.com/liaoyuqing/clawhunt-2222-shadow-run/tar.gz/refs/heads/main` 返回 200，解包 67 个文件，抽查记录见 `docs/checks/repo-access.log`
 - 分支内容与本 README 的测试证据一一对应：`docs/checks/pg-version.log`（PostgreSQL 16.16 版本行）、`docs/checks/alembic-upgrade.log`（真库迁移）、`docs/checks/pytest-all.log`（`29 passed, 1 warning in 225.52s`）
