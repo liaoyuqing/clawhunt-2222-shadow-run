@@ -1,8 +1,20 @@
-3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]
-Windows-10-10.0.26300-SP0
-sqlalchemy 2.0.36
-alembic 1.14.0
-fastapi 0.115.6
-pydantic 2.10.4
-pytest 8.4.2
-git version 2.54.0.windows.1
+# 复现环境（Windows 本机实测；不含任何凭据）
+
+OS               : Microsoft Windows NT 10.0.26300.0
+PowerShell       : 5.1.26100.9818
+Python           : 3.11.9
+SQLAlchemy       : 2.0.36
+Alembic          : 1.14.0
+FastAPI          : 0.115.6
+Pydantic         : 2.10.4
+httpx            : 0.28.1
+pytest           : 8.4.2
+psycopg          : 3.2.3
+PostgreSQL 服务端 : 16.16（见 docs/checks/pg-version.log 的 version() 整行）
+
+数据库连接串只从环境变量读取：DATABASE_URL（运行/迁移）、TEST_DATABASE_URL（测试，缺省回退 DATABASE_URL）。
+仓库与证据文件中不含主机口令；复现时按 .env.example 自行注入。
+
+依赖安装：python -m pip install -r requirements.txt
+迁移：export DATABASE_URL=... 后 python -m alembic upgrade head
+测试：export TEST_DATABASE_URL=... 后 python -m pytest -q

@@ -1,3 +1,7 @@
+影子作业 9b1d5206-8518-42d4-a3b9-1c9b5d321700 失败：RuntimeError: 注入的影子计算异常
+影子作业 0dc77a59-bb3c-453e-9b44-c619b4b4e070 失败：RuntimeError: 注入的影子计算异常
+影子作业 7a43661c-e7bb-4513-967e-4532aec64ef5 失败：ShadowTimeoutError: 影子运行在 load 阶段超时（预算 0 秒）
+影子作业 53f312fc-ab03-4193-99d6-7e7270acecca 失败：ShadowTimeoutError: 影子运行在 load 阶段超时（预算 0 秒）
 AC	检查项	期望	实测	结论
 AC1	生产快照完全一致	dict 相等	equal	PASS
 AC1	company 行数	24	24	PASS
@@ -42,4 +46,4 @@ AC3	调度崩溃：生产完成企业数	24	24	PASS
 AC3	调度崩溃：已记录失败说明	notes 含 shadow_dispatch_failed	['shadow_dispatch_failed: RuntimeError: 调度层崩溃']	PASS
 隔离护栏	影子会话写 todo_item	ShadowIsolationError	影子运行禁止写生产表 todo_item；允许写入的表为 ['calib.calibration_run', 'calib.shadow_daily_diff', 'calib.shadow_health_score', 'calib.shadow_job', 'calib.shadow_match_result']	PASS
 隔离护栏	回滚后无残留待办	0	0	PASS
-# scenarios=4 failures=0 base=E:\Temp\clawhunt2222-evidence-syb3empa
+# scenarios=4 failures=0 schemas_dropped=8

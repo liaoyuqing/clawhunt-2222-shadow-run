@@ -6,3 +6,4 @@ psycopg[binary]==3.2.3
 pydantic==2.10.3
 pytest==8.4.2
 httpx==0.28.1
+# 测试直连本机 PostgreSQL 16；不引入任何境外第三方数据分析 SDK

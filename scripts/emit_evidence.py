@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import json
 import sys
-import tempfile
 import traceback
 import uuid
 from datetime import date, timedelta
@@ -47,9 +46,9 @@ def _run(env, clock: FrozenClock, *, with_shadow: bool):
         return run_production_daily(session, clock=clock, shadow=scheduler)
 
 
-def scenario_ac1(base: Path) -> None:
-    control = make_env(base / "ac1-control.db")
-    treatment = make_env(base / "ac1-shadow.db")
+def scenario_ac1() -> None:
+    control = make_env("ac1-control")
+    treatment = make_env("ac1-treatment")
     _seed(control, with_shadow=False)
     _seed(treatment, with_shadow=True)
     clock_control, clock_treatment = FrozenClock(START), FrozenClock(START)
@@ -91,8 +90,8 @@ def scenario_ac1(base: Path) -> None:
     emit("AC1", "校准运行终态", "stopped x 2", ",".join(run.status for run in runs), all(run.status == "stopped" for run in runs))
 
 
-def scenario_ac2(base: Path) -> None:
-    env = make_env(base / "ac2.db")
+def scenario_ac2() -> None:
+    env = make_env("ac2")
     _seed(env, with_shadow=True)
     clock = FrozenClock(START)
     enqueued: list[int] = []
@@ -125,15 +124,15 @@ def scenario_ac2(base: Path) -> None:
          (match_run.summary or {}).get("match", {}).get("demand_cards_total") == 6)
 
 
-def scenario_ac3(base: Path) -> None:
-    control = make_env(base / "ac3-control.db")
+def scenario_ac3() -> None:
+    control = make_env("ac3-control")
     _seed(control, with_shadow=False)
     clock_control = FrozenClock(START)
     _run(control, clock_control, with_shadow=False)
     snapshot_control = production_snapshot(control.factory)
 
     # 3a 影子计算抛异常
-    env = make_env(base / "ac3-error.db")
+    env = make_env("ac3-error")
     _seed(env, with_shadow=True)
     original = ShadowRunner.run_job
 
@@ -163,7 +162,7 @@ def scenario_ac3(base: Path) -> None:
     emit("AC3", "异常场景：影子结果行数", "0", str(health_rows), health_rows == 0)
 
     # 3b 超时（预算 0 秒）
-    timeout_env = make_env(base / "ac3-timeout.db", timeout=0)
+    timeout_env = make_env("ac3-timeout", timeout=0)
     _seed(timeout_env, with_shadow=True)
     clock = FrozenClock(START)
     timeout_result = _run(timeout_env, clock, with_shadow=True)
@@ -181,7 +180,7 @@ def scenario_ac3(base: Path) -> None:
          all(run.status == "failed" and run.stop_reason == "shadow_timeout" for run in timeout_runs))
 
     # 3c 调度层本身崩溃
-    crash_env = make_env(base / "ac3-dispatch.db")
+    crash_env = make_env("ac3-dispatch")
     _seed(crash_env, with_shadow=True)
     clock = FrozenClock(START)
     scheduler = ShadowScheduler(crash_env.factory, clock=clock, settings=crash_env.settings)
@@ -197,8 +196,8 @@ def scenario_ac3(base: Path) -> None:
          str(crash_result.notes), any("shadow_dispatch_failed" in note for note in crash_result.notes))
 
 
-def scenario_guard(base: Path) -> None:
-    env = make_env(base / "guard.db")
+def scenario_guard() -> None:
+    env = make_env("guard")
     _seed(env, with_shadow=False)
     session = env.factory()
     install_shadow_write_guard(session)
@@ -221,7 +220,6 @@ def scenario_guard(base: Path) -> None:
 
 def main() -> int:
     print("\t".join(FIELDS))
-    base = Path(tempfile.mkdtemp(prefix="clawhunt2222-evidence-"))
     failures = 0
     for name, scenario in (
         ("AC1 对照测试", scenario_ac1),
@@ -230,11 +228,14 @@ def main() -> int:
         ("隔离护栏", scenario_guard),
     ):
         try:
-            scenario(base)
+            scenario()
         except Exception:
             failures += 1
             print(f"SCENARIO\t{name}\t异常\t{traceback.format_exc().splitlines()[-1]}\tFAIL")
-    print(f"# scenarios=4 failures={failures} base={base}")
+    from tests.helpers import cleanup_envs
+
+    dropped = cleanup_envs()
+    print(f"# scenarios=4 failures={failures} schemas_dropped={len(dropped)}")
     return 1 if failures else 0
 
 

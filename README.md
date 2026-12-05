@@ -4,7 +4,8 @@
 
 - 语言/运行时：Python 3.11+
 - 框架：FastAPI + SQLAlchemy 2.x + Alembic
-- 数据库：生产 PostgreSQL（`calib` schema），测试用 SQLite（`schema_translate_map` 把 `calib.*` 落到默认库）
+- 数据库：**PostgreSQL 16**（唯一支持的库；生产用 `calib` schema，测试与多 schema 部署由 `schema_translate_map` 把 `calib.*` 映射到独立 schema）
+- 连接串只从环境变量 `DATABASE_URL` 读取，缺失或非 `postgresql` 驱动直接启动失败，没有 SQLite 回退
 - 外部依赖：无第三方 SaaS，无出网调用；密钥只从环境变量读取
 
 ## 依赖
@@ -31,16 +32,12 @@ python -m venv .venv
 
 ```bash
 export DATABASE_URL="postgresql+psycopg://<user>:<password>@<host>:5432/<db>"   # 只从环境变量注入
-alembic upgrade head
+alembic upgrade head                                                            # 对真库执行
 ```
 
-离线核对 DDL（不连库）：
+迁移 `0001_calib_shadow` 在目标库创建 `calib` schema 与 6 张表：`scoring_version`、`calibration_run`、`shadow_health_score`、`shadow_match_result`、`shadow_daily_diff`、`shadow_job`（均带唯一约束与索引，见 `alembic/versions/0001_calib_shadow_run.py`）。schema 名可用 `CALIB_SCHEMA=demo` 覆盖，多租户部署时每个租户一个 schema。
 
-```bash
-alembic upgrade head --sql > docs/checks/alembic-upgrade.sql
-```
-
-迁移 `0001_calib_shadow` 创建 `calib` schema 与 6 张表：`scoring_version`、`calibration_run`、`shadow_health_score`、`shadow_match_result`、`shadow_daily_diff`、`shadow_job`（均带唯一约束与索引，见 `alembic/versions/0001_calib_shadow_run.py`）。
+实测输出见 `docs/checks/alembic-upgrade.log`，版本行见 `docs/checks/pg-version.log`，DDL 与索引见 `docs/checks/pg-schema.sql`。
 
 ## 运行
 
@@ -69,7 +66,8 @@ POST /internal/shadow/run      Header: X-Internal-Token: $INTERNAL_API_TOKEN
 
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
-| `DATABASE_URL` | sqlite 演示库 | 生产 PostgreSQL 连接串 |
+| `DATABASE_URL` | 无（必填） | PostgreSQL 16 连接串，缺失即启动失败 |
+| `DB_SCHEMA` | 空（用 `calib`） | 把 `calib.*` 与业务表落到指定 schema（测试/多租户隔离） |
 | `SHADOW_RUN_DAYS` | 14 | 影子窗口天数 |
 | `SHADOW_RUN_TIMEOUT_SECONDS` | 1800 | 单个影子作业超时（30 分钟） |
 | `SHADOW_MATCH_TOP_N` | 10 | 匹配候选数 |
@@ -79,11 +77,24 @@ POST /internal/shadow/run      Header: X-Internal-Token: $INTERNAL_API_TOKEN
 
 ## 测试
 
+测试跑在真 PostgreSQL 16 上，每个用例在测试库内建自己的独立 schema（`clawhunt2222_<label>_<随机>`），结束 `DROP SCHEMA ... CASCADE`，互不串数据、不残留。
+
 ```bash
+export TEST_DATABASE_URL="postgresql+psycopg://<user>:<password>@<host>:5432/<db>"
 python -m pytest -q
 ```
 
-当前结果：`20 passed`（证据：`docs/checks/pytest-all.log`，分文件日志 `docs/checks/pytest-test_*.log`）。测试全部离线可跑（SQLite 文件库/内存库，无外网、无真实客户数据）。
+`TEST_DATABASE_URL` 未设置时回退 `DATABASE_URL`；两者都没有则收集阶段直接失败（不会静默改用 SQLite）。
+
+实测（PostgreSQL 16.16，Windows 本机）：`29 passed, 1 warning in 225.52s`，日志 `docs/checks/pytest-all.log`；分文件日志 `docs/checks/pytest-test_*.log`（ac1 1、ac2 2、ac3 3、api 3、config 9、diff_metrics 7、shadow_schema 4）。
+
+测试全程只连本机 PostgreSQL，无外网、无第三方 SDK、无真实客户数据；用例跑完会把自己的 schema 全部 DROP，测试库不留残留（`docs/checks/ac-states.log` 末行 `schemas_dropped=N` 可核对）。
+
+### 技术约定（PostgreSQL 16）
+
+- 唯一后端是 PostgreSQL 16：`app/core/config.py` 只接受 `postgresql` 驱动的连接串，`sqlite`、`mysql`、空串一律在构造 `Settings` 或 `build_engine` 时就抛错，没有默认值、没有本地文件回落。
+- 迁移用真库执行：`python -m alembic upgrade head`（日志 `docs/checks/alembic-upgrade.log`，含 downgrade→upgrade 往返），版本行与 `version()` 见 `docs/checks/pg-version.log`，`calib` 六表字段与索引见 `docs/checks/pg-schema.sql`。
+- 测试库隔离：同一实例内一用例一 schema，`schema_translate_map={"calib": schema}` 把 `calib.*` 映射进该 schema，`search_path` 指向它，业务表同样落进去；连接串只从 `TEST_DATABASE_URL`/`DATABASE_URL` 读。
 
 逐条复跑验收场景并输出固定字段（AC / 检查项 / 期望 / 实测 / 结论）：
 
@@ -91,14 +102,17 @@ python -m pytest -q
 python scripts/emit_evidence.py      # 输出见 docs/checks/ac-states.log
 ```
 
-本地演示（虚构数据）：
+本地演示（虚构数据，落在演示 schema）：
 
 ```bash
-python scripts/seed_demo.py --db demo.db --date 2026-01-05
-DATABASE_URL="sqlite+pysqlite:///demo.db" python -m app.jobs.production_daily_job --date 2026-01-05 --no-shadow
-DATABASE_URL="sqlite+pysqlite:///demo.db" python -m app.jobs.shadow_worker --date 2026-01-05
-python scripts/demo_counts.py --db demo.db
+export DATABASE_URL="postgresql+psycopg://..."
+python scripts/seed_demo.py --schema demo --date 2026-01-05
+DB_SCHEMA=demo python -m app.jobs.production_daily_job --date 2026-01-05 --no-shadow
+DB_SCHEMA=demo python -m app.jobs.shadow_worker --date 2026-01-05
+python scripts/demo_counts.py --schema demo
 ```
+
+实测输出见 `docs/checks/cli-demo.log`。
 
 ## 目录结构
 
@@ -113,8 +127,8 @@ app/
   jobs/        production_daily_job、shadow_worker 两个 CLI
 alembic/       0001_calib_shadow_run.py
 scripts/       seed_demo、emit_evidence、demo_counts
-tests/         factories/helpers + AC1/AC2/AC3/指标/schema/API 六组测试
-docs/checks/   实测日志（pytest、AC TSV、迁移 SQL、CLI 演示、环境与文件清单）
+tests/         factories/helpers（真 PG schema 夹具）+ AC1/AC2/AC3/指标/schema/API 六组测试
+docs/checks/   实测日志（PG 版本、迁移升级、schema DDL、pytest、AC TSV、CLI 演示、环境与文件清单）
 ```
 
 ## 验收标准对照
@@ -147,7 +161,7 @@ docs/checks/   实测日志（pytest、AC TSV、迁移 SQL、CLI 演示、环境
 
 - 只做影子重算与差异统计，不自动采纳候选权重；是否晋级由人工依据差异报告决定。
 - 「当日新增需求卡」以 `demand_card.published_on` 等于运行日为准；历史卡不回溯补算（避免与已归档匹配结果冲突）。
-- SQLite 仅用于测试与演示（`schema_translate_map` 将 `calib` 映射到默认库）；生产 DDL 以达到 PostgreSQL 的离线 SQL 为准。
+- 只支持 PostgreSQL 16：不提供 SQLite/MySQL 分支，也不做跨库方言兜底；`alembic upgrade head --offline` 生成的离线 SQL 只用于比对本仓库 DDL，实际执行以真库升级为准。
 - 队列消费为单 worker 轮询模型，多实例并发时依赖 `shadow_job` 的唯一约束与状态机防重；未实现优先级队列。
 - 差异指标为平台内统计口径，不构成对业务效果的因果结论。
 

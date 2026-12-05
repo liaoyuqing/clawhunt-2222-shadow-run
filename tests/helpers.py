@@ -1,43 +1,93 @@
-"""测试环境构造与生产状态快照。"""
+"""测试环境构造与生产状态快照（PostgreSQL 16）。
+
+每个 Env 在同一个 PostgreSQL 实例里建独立 schema（业务表与 calib.* 都落进去），
+用例结束由 conftest 的清理夹具 DROP SCHEMA ... CASCADE，测试库不残留数据。
+连接串只从环境变量读取（TEST_DATABASE_URL 优先，其次 DATABASE_URL）：
+  export TEST_DATABASE_URL=postgresql+psycopg://<user>:<password>@<host>:5432/<db>
+"""
 
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
-from pathlib import Path
+import os
+import uuid
+from dataclasses import dataclass, field
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.config import Settings
+from app.core.config import Settings, validate_database_url
 from app.db.base import Base
 from app.db.session import build_engine, build_session_factory
 from app.models.crm import Company
 from app.models.match import DemandCard, MatchResult
 from app.models.ops import LifecycleAction, Notification, ReviewQueueItem, TodoItem
 
+BASE_URL_ENVS = ("TEST_DATABASE_URL", "DATABASE_URL")
+_CREATED: list[tuple[Engine, str]] = []
+
+
+def base_database_url() -> str:
+    """测试库连接串：TEST_DATABASE_URL 优先，其次 DATABASE_URL；都缺失直接失败。"""
+    for name in BASE_URL_ENVS:
+        raw = os.environ.get(name)
+        if raw and raw.strip():
+            return validate_database_url(raw)
+    raise RuntimeError(
+        "测试需要 PostgreSQL 16：请先 export TEST_DATABASE_URL="
+        "postgresql+psycopg://<user>:<password>@<host>:5432/<db>"
+    )
+
 
 @dataclass
 class Env:
-    db_path: Path
+    schema: str
     settings: Settings
     engine: Engine
     factory: sessionmaker[Session]
+    labels: list[str] = field(default_factory=list)
 
 
-def make_env(db_path: Path, *, timeout: int = 1800, days: int = 14, dispatch: str = "inline") -> Env:
+def make_env(label: str = "env", *, timeout: int = 1800, days: int = 14, dispatch: str = "inline") -> Env:
+    """在测试库里建一个独立 schema 的完整环境（业务表 + calib schema 的表）。"""
+    raw_name = "clawhunt2222_" + label + "_" + uuid.uuid4().hex[:8]
+    schema = "".join(ch if ch.isalnum() or ch == "_" else "_" for ch in raw_name).lower()[:60]
     settings = Settings(
-        database_url=f"sqlite+pysqlite:///{db_path.as_posix()}",
+        database_url=base_database_url(),
+        db_schema=schema,
         shadow_days=days,
         shadow_timeout_seconds=timeout,
         shadow_match_top_n=10,
         shadow_dispatch=dispatch,
         internal_api_token="test-token",
     )
-    engine = build_engine(settings.database_url)
+    engine = build_engine(settings.database_url, schema=settings.db_schema)
+    with engine.begin() as connection:
+        connection.execute(text("CREATE SCHEMA IF NOT EXISTS \"" + schema + "\""))
     Base.metadata.create_all(engine)
-    return Env(db_path=db_path, settings=settings, engine=engine, factory=build_session_factory(engine))
+    _CREATED.append((engine, schema))
+    return Env(
+        schema=schema,
+        settings=settings,
+        engine=engine,
+        factory=build_session_factory(engine),
+        labels=[label],
+    )
+
+
+def cleanup_envs() -> list[str]:
+    """DROP 本进程创建过的全部测试 schema，返回被清理的 schema 名。"""
+    dropped: list[str] = []
+    while _CREATED:
+        engine, schema = _CREATED.pop()
+        try:
+            with engine.begin() as connection:
+                connection.execute(text("DROP SCHEMA IF EXISTS \"" + schema + "\" CASCADE"))
+            dropped.append(schema)
+        finally:
+            engine.dispose()
+    return dropped
 
 
 def _count(session: Session, model) -> int:

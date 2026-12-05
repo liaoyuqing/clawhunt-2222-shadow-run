@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
 
     settings = Settings.from_env()
     clock = FrozenClock(date.fromisoformat(args.date)) if args.date else Clock()
-    engine = build_engine(settings.database_url)
+    engine = build_engine(settings.database_url, schema=settings.db_schema)
     factory = build_session_factory(engine)
     shadow = None if args.no_shadow else ShadowScheduler(factory, clock=clock, settings=settings)
     with factory() as session:

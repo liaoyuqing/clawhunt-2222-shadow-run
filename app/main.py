@@ -13,7 +13,7 @@ from app.services.shadow_queue import ShadowQueue
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
-    engine = build_engine(settings.database_url)
+    engine = build_engine(settings.database_url, schema=settings.db_schema)
     factory = build_session_factory(engine)
     clock = Clock()
     application = FastAPI(title="会员空间平台 · 权重影子运行", version="1.0.0")

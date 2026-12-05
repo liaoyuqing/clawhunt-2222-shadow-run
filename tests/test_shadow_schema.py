@@ -6,7 +6,7 @@ import uuid
 from datetime import date, timedelta
 
 import pytest
-from sqlalchemy import inspect, select
+from sqlalchemy import inspect, select, text
 
 from app.core.clock import FrozenClock
 from app.db.guard import ShadowIsolationError, install_shadow_write_guard
@@ -88,6 +88,26 @@ def test_same_day_run_is_idempotent(env):
         assert health.company_count == 24
 
 
-def test_orm_tables_visible_in_sqlite(env):
-    names = set(inspect(env.engine).get_table_names())
-    assert {"company", "demand_card", "match_result", "shadow_health_score", "shadow_daily_diff"} <= names
+def test_all_tables_created_in_postgresql_schema(env):
+    """真库校验：业务表与 calib 影子表都落在本用例的独立 schema 里。"""
+    with env.engine.connect() as connection:
+        rows = connection.execute(
+            text(
+                "SELECT table_name FROM information_schema.tables "
+                "WHERE table_schema = :schema"
+            ),
+            {"schema": env.schema},
+        ).scalars().all()
+    names = set(rows)
+    assert {
+        "company",
+        "demand_card",
+        "match_result",
+        "scoring_version",
+        "calibration_run",
+        "shadow_health_score",
+        "shadow_match_result",
+        "shadow_daily_diff",
+        "shadow_job",
+    } <= names
+    assert inspect(env.engine).get_table_names(schema=env.schema)

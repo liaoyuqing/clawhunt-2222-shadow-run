@@ -1,4 +1,4 @@
-"""引擎与会话工厂。测试可注入 SQLite，生产使用 PostgreSQL 16。"""
+"""引擎与会话工厂：只支持 PostgreSQL 16（连接串校验见 app/core/config.py）。"""
 
 from __future__ import annotations
 
@@ -8,19 +8,22 @@ from typing import Iterator
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
+
+from app.core.config import validate_database_url
 
 
-def build_engine(database_url: str, *, echo: bool = False) -> Engine:
-    kwargs: dict = {"echo": echo, "future": True}
-    if database_url.startswith("sqlite"):
-        kwargs["connect_args"] = {"check_same_thread": False}
-        if ":memory:" in database_url:
-            kwargs["poolclass"] = StaticPool
-    engine = create_engine(database_url, **kwargs)
-    if database_url.startswith("sqlite"):
-        # 迁移在 PostgreSQL 的 calib schema 下建表；SQLite 测试把 calib 映射到主库。
-        engine = engine.execution_options(schema_translate_map={"calib": None})
+def build_engine(database_url: str, *, echo: bool = False, schema: str | None = None) -> Engine:
+    """建立 PostgreSQL 引擎；非 PostgreSQL 连接串会在此处直接报错。
+
+    schema 非空时把 calib.* 映射到该 schema，并把 search_path 指向它，
+    用于同一 PostgreSQL 实例内多 schema 隔离（测试与多租户部署共用同一条路径）。
+    """
+    kwargs: dict = {"echo": echo, "future": True, "pool_pre_ping": True, "pool_recycle": 1800}
+    if schema:
+        kwargs["connect_args"] = {"options": f"-csearch_path={schema},public"}
+    engine = create_engine(validate_database_url(database_url), **kwargs)
+    if schema:
+        engine = engine.execution_options(schema_translate_map={"calib": schema})
     return engine
 
 

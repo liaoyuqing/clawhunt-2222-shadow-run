@@ -6,6 +6,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import create_engine, pool
 
+from app.core.config import validate_database_url
 from app.db.base import Base
 import app.models  # noqa: F401  注册全部模型
 
@@ -17,10 +18,14 @@ target_metadata = Base.metadata
 
 
 def get_url() -> str:
+    """只从环境变量读取，且必须是 PostgreSQL 连接串（与运行时同一条校验）。"""
     url = os.environ.get("DATABASE_URL")
-    if not url:
-        raise RuntimeError("未设置 DATABASE_URL（连接串只从环境变量读取）")
-    return url
+    if not url or not url.strip():
+        raise RuntimeError(
+            "未设置 DATABASE_URL：迁移只在 PostgreSQL 16 上执行，"
+            "请先 export DATABASE_URL=postgresql+psycopg://<user>:<password>@<host>:5432/<db>"
+        )
+    return validate_database_url(url)
 
 
 def run_migrations_offline() -> None:

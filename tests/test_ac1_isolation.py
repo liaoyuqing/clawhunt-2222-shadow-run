@@ -27,9 +27,9 @@ def _run_days(env, *, days: int, with_shadow: bool) -> None:
             run_production_daily(session, clock=clock, shadow=scheduler)
 
 
-def test_production_state_identical_with_and_without_shadow(tmp_path):
-    control = make_env(tmp_path / "control.db")
-    treatment = make_env(tmp_path / "shadow.db")
+def test_production_state_identical_with_and_without_shadow():
+    control = make_env("control")
+    treatment = make_env("treatment")
     seed_env(control, START, with_shadow=False)
     seed_env(treatment, START, with_shadow=True)
 

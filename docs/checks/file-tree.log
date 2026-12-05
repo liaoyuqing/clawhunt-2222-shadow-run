@@ -1,4 +1,4 @@
-.env.example
+﻿.env.example
 .gitignore
 alembic.ini
 alembic\env.py
@@ -32,15 +32,18 @@ app\services\production_daily.py
 app\services\shadow_queue.py
 app\services\shadow_runner.py
 docs\checks\ac-states.log
-docs\checks\alembic-upgrade.sql
+docs\checks\alembic-upgrade.log
 docs\checks\cli-demo.log
 docs\checks\environment.log
 docs\checks\file-tree.log
+docs\checks\pg-schema.sql
+docs\checks\pg-version.log
 docs\checks\pytest-all.log
 docs\checks\pytest-test_ac1_isolation.log
 docs\checks\pytest-test_ac2_expiry.log
 docs\checks\pytest-test_ac3_failure.log
 docs\checks\pytest-test_api.log
+docs\checks\pytest-test_config.log
 docs\checks\pytest-test_diff_metrics.log
 docs\checks\pytest-test_shadow_schema.log
 docs\checks\repo-access.log
@@ -49,6 +52,7 @@ README.md
 requirements.txt
 scripts\demo_counts.py
 scripts\emit_evidence.py
+scripts\pg_evidence.py
 scripts\seed_demo.py
 tests\__init__.py
 tests\conftest.py
@@ -58,5 +62,6 @@ tests\test_ac1_isolation.py
 tests\test_ac2_expiry.py
 tests\test_ac3_failure.py
 tests\test_api.py
+tests\test_config.py
 tests\test_diff_metrics.py
 tests\test_shadow_schema.py

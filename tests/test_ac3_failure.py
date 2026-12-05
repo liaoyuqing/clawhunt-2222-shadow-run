@@ -18,8 +18,8 @@ from tests.helpers import make_env, production_snapshot
 START = date(2026, 1, 5)
 
 
-def _control_snapshot(tmp_path):
-    control = make_env(tmp_path / "control.db")
+def _control_snapshot():
+    control = make_env("control")
     seed_env(control, START, with_shadow=False)
     clock = FrozenClock(START)
     with control.factory() as session:
@@ -27,9 +27,9 @@ def _control_snapshot(tmp_path):
     return production_snapshot(control.factory)
 
 
-def test_shadow_exception_keeps_production_result(env, tmp_path, monkeypatch):
+def test_shadow_exception_keeps_production_result(env, monkeypatch):
     seed_env(env, START, with_shadow=True)
-    control_snapshot = _control_snapshot(tmp_path)
+    control_snapshot = _control_snapshot()
 
     def boom(self, run_id, run_date, deadline=None):
         raise RuntimeError("注入的影子计算异常")
@@ -64,10 +64,10 @@ def test_shadow_exception_keeps_production_result(env, tmp_path, monkeypatch):
         assert {job.status for job in jobs} == {"failed"}
 
 
-def test_shadow_timeout_keeps_production_result(tmp_path):
-    env = make_env(tmp_path / "timeout.db", timeout=0)
+def test_shadow_timeout_keeps_production_result():
+    env = make_env("timeout", timeout=0)
     seed_env(env, START, with_shadow=True)
-    control_snapshot = _control_snapshot(tmp_path)
+    control_snapshot = _control_snapshot()
 
     clock = FrozenClock(START)
     scheduler = ShadowScheduler(env.factory, clock=clock, settings=env.settings)
@@ -86,9 +86,9 @@ def test_shadow_timeout_keeps_production_result(tmp_path):
         assert session.scalar(select(func.count()).select_from(ShadowDailyDiff)) == 0
 
 
-def test_dispatch_crash_does_not_fail_production(env, tmp_path, monkeypatch):
+def test_dispatch_crash_does_not_fail_production(env, monkeypatch):
     seed_env(env, START, with_shadow=True)
-    control_snapshot = _control_snapshot(tmp_path)
+    control_snapshot = _control_snapshot()
     clock = FrozenClock(START)
     scheduler = ShadowScheduler(env.factory, clock=clock, settings=env.settings)
 

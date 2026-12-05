@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     settings = Settings.from_env()
     clock = Clock()
-    engine = build_engine(settings.database_url)
+    engine = build_engine(settings.database_url, schema=settings.db_schema)
     factory = build_session_factory(engine)
     queue = ShadowQueue(factory, clock=clock, settings=settings)
     poll = args.poll or settings.shadow_poll_interval_seconds
