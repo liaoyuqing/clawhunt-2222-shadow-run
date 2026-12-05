@@ -150,3 +150,9 @@ docs/checks/   实测日志（pytest、AC TSV、迁移 SQL、CLI 演示、环境
 - SQLite 仅用于测试与演示（`schema_translate_map` 将 `calib` 映射到默认库）；生产 DDL 以达到 PostgreSQL 的离线 SQL 为准。
 - 队列消费为单 worker 轮询模型，多实例并发时依赖 `shadow_job` 的唯一约束与状态机防重；未实现优先级队列。
 - 差异指标为平台内统计口径，不构成对业务效果的因果结论。
+
+## 仓库信息
+
+- 仓库地址：https://github.com/liaoyuqing/clawhunt-2222-shadow-run
+- 代码快照提交：`6b81c98803413e0a636d481eea7771ca98d5cf48`（此后只有文档与证据补充提交，当前 HEAD 以仓库首页 / `git rev-parse HEAD` 为准）
+- 匿名读取自查：`raw.githubusercontent.com/.../README.md` 与 `codeload.github.com/.../tar.gz/refs/heads/main` 均返回 200（见 `docs/checks/repo-access.log`）

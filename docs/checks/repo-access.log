@@ -1,0 +1,12 @@
+# 仓库匿名读取自查（2026-12-05T09:35+08:00）
+
+repo: https://github.com/liaoyuqing/clawhunt-2222-shadow-run
+code_commit: 6b81c98803413e0a636d481eea7771ca98d5cf48
+
+$ curl -I https://codeload.github.com/liaoyuqing/clawhunt-2222-shadow-run/tar.gz/refs/heads/main
+HTTP 200, bytes=40855
+
+$ fetch https://raw.githubusercontent.com/liaoyuqing/clawhunt-2222-shadow-run/main/README.md
+HTTP 200, 内容首行: # clawhunt-2222-shadow-run
+备注: 本机直连 raw.githubusercontent.com 被重置（WinError 10054，属于本机出口网络限制），
+      通过 HTTPS 代理拉取同一 URL 返回 200；codeload tar.gz 本机直连 200，仓库本身为公开只读。
