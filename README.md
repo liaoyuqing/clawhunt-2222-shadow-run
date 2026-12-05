@@ -84,7 +84,7 @@ export TEST_DATABASE_URL="postgresql+psycopg://<user>:<password>@<host>:5432/<db
 python -m pytest -q
 ```
 
-`TEST_DATABASE_URL` 未设置时回退 `DATABASE_URL`；两者都没有则收集阶段直接失败（不会静默改用 SQLite）。
+测试只需设置 `TEST_DATABASE_URL` 一个变量：`tests/conftest.py` 在导入任何应用模块之前把它桥接成 `DATABASE_URL`（应用配置只读后者），因此不会出现「只导出测试库变量却收集阶段报未设置 DATABASE_URL」。两个变量都设置时，测试用 `TEST_DATABASE_URL` 指向的库、应用自身仍读 `DATABASE_URL`；两个都不设置则收集阶段直接失败并提示导出 `DATABASE_URL`，不会静默改用 SQLite。
 
 实测（PostgreSQL 16.16，Windows 本机）：`29 passed, 1 warning in 225.52s`，日志 `docs/checks/pytest-all.log`；分文件日志 `docs/checks/pytest-test_*.log`（ac1 1、ac2 2、ac3 3、api 3、config 9、diff_metrics 7、shadow_schema 4）。
 

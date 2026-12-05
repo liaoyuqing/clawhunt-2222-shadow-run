@@ -1,10 +1,17 @@
 from __future__ import annotations
 
+import os
 import sys
 from datetime import date
 from pathlib import Path
 
 import pytest
+
+# 测试库桥接：pytest 只需要 export TEST_DATABASE_URL，而应用配置只读 DATABASE_URL。
+# 必须在任何 app / tests 模块导入之前执行，否则导入期构造配置会直接抛错。
+# 两者都缺失时不做任何注入，仍在收集阶段报「未设置 DATABASE_URL」（不回落 SQLite）。
+if not os.environ.get("DATABASE_URL") and os.environ.get("TEST_DATABASE_URL"):
+    os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
