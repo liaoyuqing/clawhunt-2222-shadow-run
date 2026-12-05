@@ -6,8 +6,8 @@
 
 [1] 匿名下载整包（codeload，无需 token）
     GET https://codeload.github.com/liaoyuqing/clawhunt-2222-shadow-run/tar.gz/refs/heads/main
-    -> HTTP 200, 46802 bytes
-    -> 解包后 67 个文件（与本机工程一致）
+    -> HTTP 200（压缩包大小随提交变化，本次采集约 47 KB）
+    -> 解包后 67 个文件；与本机工程目录逐文件 MD5 比对差异 0 条
 
 [2] 解包内容抽查
     docs/checks/alembic-upgrade.sql 存在? False   # 已删除 SQLite 方言 DDL，只保留真库日志
