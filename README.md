@@ -86,7 +86,7 @@ python -m pytest -q
 
 测试只需设置 `TEST_DATABASE_URL` 一个变量：`tests/conftest.py` 在导入任何应用模块之前把它桥接成 `DATABASE_URL`（应用配置只读后者），因此不会出现「只导出测试库变量却收集阶段报未设置 DATABASE_URL」。两个变量都设置时，测试用 `TEST_DATABASE_URL` 指向的库、应用自身仍读 `DATABASE_URL`；两个都不设置则收集阶段直接失败并提示导出 `DATABASE_URL`，不会静默改用 SQLite。
 
-实测（PostgreSQL 16.16，Windows 本机）：`29 passed, 1 warning in 225.52s`，日志 `docs/checks/pytest-all.log`；分文件日志 `docs/checks/pytest-test_*.log`（ac1 1、ac2 2、ac3 3、api 3、config 9、diff_metrics 7、shadow_schema 4）。
+实测（PostgreSQL 16.16，Windows 本机，干净解包目录、只导出 `TEST_DATABASE_URL`）：`29 passed, 1 warning in 174.04s`，日志 `docs/checks/pytest-all.log`；分文件日志 `docs/checks/pytest-test_*.log`（ac1 1、ac2 2、ac3 3、api 3、config 9、diff_metrics 7、shadow_schema 4）。
 
 测试全程只连本机 PostgreSQL，无外网、无第三方 SDK、无真实客户数据；用例跑完会把自己的 schema 全部 DROP，测试库不留残留（`docs/checks/ac-states.log` 末行 `schemas_dropped=N` 可核对）。
 
@@ -172,4 +172,4 @@ docs/checks/   实测日志（PG 版本、迁移升级、schema DDL、pytest、A
 - 默认分支：`main`
 - 当前 HEAD 以仓库首页 `main` 分支最新提交为准（每次补充证据都会追加提交，不在文件内写死提交号以免自指）
 - 可见性：public，未登录即可拉取；匿名整包下载 `https://codeload.github.com/liaoyuqing/clawhunt-2222-shadow-run/tar.gz/refs/heads/main` 返回 200，解包 67 个文件，抽查记录见 `docs/checks/repo-access.log`
-- 分支内容与本 README 的测试证据一一对应：`docs/checks/pg-version.log`（PostgreSQL 16.16 版本行）、`docs/checks/alembic-upgrade.log`（真库迁移）、`docs/checks/pytest-all.log`（`29 passed, 1 warning in 225.52s`）
+- 分支内容与本 README 的测试证据一一对应：`docs/checks/pg-version.log`（PostgreSQL 16.16 版本行）、`docs/checks/alembic-upgrade.log`（真库迁移）、`docs/checks/pytest-all.log`（`29 passed, 1 warning in 174.04s`）
