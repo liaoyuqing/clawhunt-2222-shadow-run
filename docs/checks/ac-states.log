@@ -1,0 +1,45 @@
+AC	检查项	期望	实测	结论
+AC1	生产快照完全一致	dict 相等	equal	PASS
+AC1	company 行数	24	24	PASS
+AC1	todo_item 行数	15	15	PASS
+AC1	notification 行数	12	12	PASS
+AC1	lifecycle_action 行数	15	15	PASS
+AC1	review_queue_item 行数	3	3	PASS
+AC1	match_result 行数	60	60	PASS
+AC1	影子健康分行数	24 x 14 = 336	336	PASS
+AC1	影子每日差异行数	28（健康分 14 + 匹配 14）	28	PASS
+AC1	样本日 health_mad	> 0	8.6313	PASS
+AC1	样本日 delta_p50/p90/max	均已记录	8.7/16.865/19.75	PASS
+AC1	样本日状态变化（上/下）	上+下 = 总数	6/5 total=11	PASS
+AC1	样本日状态变化比例	0 <= ratio <= 1	0.4583	PASS
+AC1	样本日匹配重合率	已记录且 < 1	0.65	PASS
+AC1	样本日 Kendall tau 中位数	已记录	0.0381	PASS
+AC1	样本日 Top-1 变化比例	已记录	1.0	PASS
+AC1	校准运行终态	stopped x 2	stopped,stopped	PASS
+AC2	前 14 天每日入队作业数	[2] x 14	[2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]	PASS
+AC2	第 15/16 天入队作业数	[0, 0]	[0, 0]	PASS
+AC2	运行终态	stopped	stopped,stopped	PASS
+AC2	停止原因	duration_reached	duration_reached,duration_reached	PASS
+AC2	已完成天数	14	14,14	PASS
+AC2	停止日期	2026-01-18	2026-01-18,2026-01-18	PASS
+AC2	每日差异行数	28	28	PASS
+AC2	摘要写入校准运行记录	summary 非空	non-null	PASS
+AC2	摘要 days_completed	14	14	PASS
+AC2	摘要健康分 MAD 均值	> 0	8.6313	PASS
+AC2	摘要状态变化总数	> 0	154	PASS
+AC2	摘要需求卡总数	6	6	PASS
+AC3	异常场景：生产完成企业数	24	24	PASS
+AC3	异常场景：生产匹配行数	20	20	PASS
+AC3	异常场景：生产快照与对照组一致	dict 相等	equal	PASS
+AC3	异常场景：影子作业状态	failed x 2	failed,failed	PASS
+AC3	异常场景：运行记录	failed + shadow_error	failed/shadow_error,failed/shadow_error	PASS
+AC3	异常场景：影子结果行数	0	0	PASS
+AC3	超时场景：生产完成企业数	24	24	PASS
+AC3	超时场景：生产快照与对照组一致	dict 相等	equal	PASS
+AC3	超时场景：错误类型	ShadowTimeoutError	ShadowTimeoutError: 影子运行在 load 阶段超时（预算 0 秒）	PASS
+AC3	超时场景：运行记录	failed + shadow_timeout	failed/shadow_timeout,failed/shadow_timeout	PASS
+AC3	调度崩溃：生产完成企业数	24	24	PASS
+AC3	调度崩溃：已记录失败说明	notes 含 shadow_dispatch_failed	['shadow_dispatch_failed: RuntimeError: 调度层崩溃']	PASS
+隔离护栏	影子会话写 todo_item	ShadowIsolationError	影子运行禁止写生产表 todo_item；允许写入的表为 ['calib.calibration_run', 'calib.shadow_daily_diff', 'calib.shadow_health_score', 'calib.shadow_job', 'calib.shadow_match_result']	PASS
+隔离护栏	回滚后无残留待办	0	0	PASS
+# scenarios=4 failures=0 base=E:\Temp\clawhunt2222-evidence-syb3empa

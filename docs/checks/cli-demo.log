@@ -1,0 +1,34 @@
+# CLI 演示（demo.db，2026-01-05）
+
+$ python scripts/seed_demo.py --db demo.db --date 2026-01-05
+seeded E:\Temp\clawhunt2222-demo\demo.db start=2026-01-05
+
+$ DATABASE_URL=sqlite+pysqlite:///demo.db SHADOW_DISPATCH=queue python -m app.jobs.production_daily_job --date 2026-01-05 --no-shadow
+{
+  "run_date": "2026-01-05",
+  "companies_scored": 24,
+  "transitions": 15,
+  "todos": 15,
+  "notifications": 12,
+  "reviews": 3,
+  "demand_cards": 2,
+  "match_rows": 20,
+  "weights_label": "health-2025q4",
+  "shadow": null,
+  "notes": []
+}
+
+$ DATABASE_URL=sqlite+pysqlite:///demo.db python -m app.jobs.shadow_worker --date 2026-01-05
+{"enqueued": 2, "results": [{"job_id": "7a622bed-7b46-4c6e-a875-1607e3590f2e", "run_id": "a8024ef0-a823-5b56-ab51-50cac6b3516f", "run_date": "2026-01-05", "status": "done", "rows_written": 24, "error": null}, {"job_id": "69bb38ee-0c72-4247-99ce-2febd07e5b66", "run_id": "75335f6e-c5a5-5537-9bab-cb0731c217ad", "run_date": "2026-01-05", "status": "done", "rows_written": 20, "error": null}]}
+
+$ python scripts/demo_counts.py --db demo.db
+company	24
+todo_item	15
+notification	12
+match_result	20
+shadow_health_score	24
+shadow_match_result	20
+shadow_daily_diff	2
+shadow_job	2
+calibration_run	health/running/1/None
+calibration_run	match/running/1/None
